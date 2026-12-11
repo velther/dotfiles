@@ -1,6 +1,4 @@
-ulimit -n 4096
-
-. ~/dotfiles/modules/git
+. "$_dotfiles_modules/git"
 
 # black, red, green, yellow, blue, magenta, cyan and white
 # Prompt

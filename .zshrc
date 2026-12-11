@@ -1,3 +1,8 @@
+case $- in *i*) ;; *) return ;; esac
+[ "${_dotfiles_loaded-}" = zsh ] && return
+_dotfiles_loaded=zsh
+_dotfiles_modules=${${(%):-%N}:A:h}/modules
+
 autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
 zle -N up-line-or-beginning-search
 zle -N down-line-or-beginning-search
@@ -8,9 +13,15 @@ zle -N down-line-or-beginning-search
 autoload -Uz promptinit
 promptinit
 
-autoload -Uz compinit
-compinit
+if (( ! $+functions[compdef] )); then
+    autoload -Uz compinit
+    compinit -i -D
+fi
 
-. ~/dotfiles/modules/aliases
-. ~/dotfiles/modules/env
-. ~/dotfiles/modules/zconfig
+. "$_dotfiles_modules/env"
+. "$_dotfiles_modules/aliases"
+. "$_dotfiles_modules/zconfig"
+[ ! -r "${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles/shell.local" ] ||
+    . "${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles/shell.local"
+_dotfiles_clean_path
+unset _dotfiles_modules
