@@ -92,12 +92,17 @@ plan() {
     count=$((count + 1))
 }
 
+legacy_tilde_hook='. ~/dotfiles/.bashrc'
+legacy_relative_hook='. ./dotfiles/.bashrc'
+
 plan_hook() {
     local target=$1 entry=$2 label=$3 line kind=hook markers legacy=0
     line="case \$- in *i*) . $(shell_quote "$repo/$entry") ;; esac # dotfiles:$label"
     if [ -f "$target" ]; then
         markers=$(awk -v label="$label" '$0 ~ (" # dotfiles:" label "$") { n++ } END { print n+0 }' "$target")
-        if [[ $label == bash ]] && grep -Fxq '. ~/dotfiles/.bashrc' "$target"; then legacy=1; fi
+        if [[ $label == bash ]] && grep -Fxq -e "$legacy_tilde_hook" -e "$legacy_relative_hook" "$target"; then
+            legacy=1
+        fi
         if [ "$markers" -eq 1 ] && [ "$legacy" -eq 0 ] && grep -Fxq "$line" "$target"; then return; fi
         if [ "$markers" -gt 0 ] && ! grep -Fxq "$line" "$target"; then kind=replace-hook; fi
     fi
@@ -199,9 +204,9 @@ for ((i = 0; i < count; i++)); do
             if [ -f "$target" ]; then
                 cp -pL -- "$target" "$staged"
                 label=${value##*# dotfiles:}
-                awk -v label="$label" '
+                awk -v label="$label" -v tilde="$legacy_tilde_hook" -v relative="$legacy_relative_hook" '
                     $0 ~ (" # dotfiles:" label "$") { next }
-                    label == "bash" && $0 == ". ~/dotfiles/.bashrc" { next }
+                    label == "bash" && ($0 == tilde || $0 == relative) { next }
                     { print }
                 ' "$target" > "$staged"
             fi

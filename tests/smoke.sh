@@ -46,7 +46,7 @@ grep -q '.zshrc' "$tmp/full.plan"
 # Existing startup and Git configuration use a second isolated home.
 export HOME=$tmp/existing XDG_CONFIG_HOME=$tmp/existing-config ZDOTDIR=$tmp/existing-zsh
 mkdir -p "$HOME/.local/openssh/bin" "$XDG_CONFIG_HOME/git" "$XDG_CONFIG_HOME/dotfiles" "$ZDOTDIR"
-printf '%s\n' 'export PROFILE_SENTINEL=yes' '. "$HOME/.bashrc"' '. ~/dotfiles/.bashrc' > "$HOME/.bash_login"
+printf '%s\n' 'export PROFILE_SENTINEL=yes' '. "$HOME/.bashrc"' '. ~/dotfiles/.bashrc' '. ./dotfiles/.bashrc' '. ./dotfiles/.bashrc' > "$HOME/.bash_login"
 printf '%s\n' 'export RC_SENTINEL=yes' > "$HOME/.bashrc"
 printf '%s\n' 'export ZSH_SENTINEL=yes' > "$ZDOTDIR/.zshrc"
 printf '%s\n' 'existing tmux content' > "$HOME/.tmux.conf"
@@ -78,7 +78,15 @@ snapshot "$tmp" > "$before"
 snapshot "$tmp" | diff -u "$before" -
 [ "$(grep -c ' # dotfiles:bash$' "$HOME/.bashrc")" -eq 1 ]
 [ "$(grep -c ' # dotfiles:bash$' "$HOME/.bash_login")" -eq 1 ]
-! grep -Fxq '. ~/dotfiles/.bashrc' "$HOME/.bash_login"
+if grep -Fxq -e '. ~/dotfiles/.bashrc' -e '. ./dotfiles/.bashrc' "$HOME/.bash_login"; then
+    fail 'legacy Bash hooks remain'
+fi
+grep -Fxq '. "$HOME/.bashrc"' "$HOME/.bash_login"
+# Run outside HOME with a fresh process and check both output streams.
+(cd "$tmp"; "$shell_bash" --login -c 'printf "%s:%s" "$PROFILE_SENTINEL" only') \
+    > "$tmp/bash-login.stdout" 2> "$tmp/bash-login.stderr"
+[ "$(cat "$tmp/bash-login.stdout")" = yes:only ] || fail 'non-interactive login stdout'
+[ ! -s "$tmp/bash-login.stderr" ] || fail 'non-interactive login stderr'
 
 # An approved legacy migration preserves the ignore path and backs up the link.
 (
@@ -129,6 +137,33 @@ MOCK
     [ -z "$(find "$HOME" -name '.dotfiles-stage.*' -print)" ]
     cp -p "$partial_backup/0" "$HOME/.bashrc"
     [ "$(cat "$HOME/.bashrc")" = original ]
+)
+
+# Restore a dangling link after a later component file fails to install.
+(
+    export HOME=$tmp/dangling XDG_CONFIG_HOME=$tmp/dangling-config
+    mkdir -p "$HOME" "$tmp/fail-vim-bin"
+    ln -s './missing/old-vimrc' "$HOME/.vimrc"
+    cat > "$tmp/fail-vim-bin/mv" <<'MOCK'
+#!/bin/sh
+for last do :; done
+case $last in */solarized.vim) exit 72 ;; esac
+exec /bin/mv "$@"
+MOCK
+    chmod +x "$tmp/fail-vim-bin/mv"
+    if PATH="$tmp/fail-vim-bin:$PATH" "$repo/install.sh" --components vim --replace \
+        > "$tmp/dangling.log" 2>&1; then
+        fail 'injected Vim failure succeeded'
+    fi
+    dangling_backup=$(sed -n 's/^Manual recovery files: //p' "$tmp/dangling.log")
+    [ "$(readlink "$HOME/.vimrc")" = "$repo/.vim/vimrc" ]
+    [ "$(readlink "$dangling_backup/0")" = './missing/old-vimrc' ]
+    grep -Fxq "$(printf 'new\t%s' "$HOME/.vim/colors/solarized.vim")" "$dangling_backup/paths"
+    [ ! -e "$HOME/.vim/colors/solarized.vim" ] && [ ! -L "$HOME/.vim/colors/solarized.vim" ]
+    mv "$HOME/.vimrc" "$dangling_backup/displaced-vimrc"
+    cp -pPR -- "$dangling_backup/0" "$HOME/.vimrc"
+    [ -L "$HOME/.vimrc" ] && [ ! -e "$HOME/.vimrc" ]
+    [ "$(readlink "$HOME/.vimrc")" = './missing/old-vimrc' ]
 )
 
 # PTYs avoid job-control warnings from interactive shells without a terminal.

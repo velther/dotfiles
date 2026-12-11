@@ -86,7 +86,12 @@ replacing it. A failure can leave completed changes in place and may leave an
 entry for a change that never took effect.
 
 1. Keep your current shell open. Inspect the listed paths from bottom to top
-   and check whether each install action took effect.
+   and check whether each install action took effect. For a numbered entry,
+   compare a regular destination with its backup using `cmp -s`, or compare raw
+   symlink targets using `readlink` on both paths. An unchanged original needs
+   no restoration. For a `new` entry, a path absent even as a dangling symlink
+   needs no action. If the current path differs from both the original and the
+   expected installed file, save it separately and inspect it before restoring.
 2. For a numbered entry, move the current destination aside if it exists,
    including a dangling symlink. Restore the original with
    `cp -pPR -- "$backup/NUMBER" "$destination"`. Keep both versions if you edited
