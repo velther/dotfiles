@@ -56,7 +56,7 @@ done
 [ -d "$HOME" ] || die 'HOME must already exist'
 
 exists() { [ -e "$1" ] || [ -L "$1" ]; }
-shell_quote() { printf "'%s'" "${1//\'/\'\\\'\'}"; }
+shell_quote() { printf '%q' "$1"; }
 
 count=0
 conflicts=0
@@ -125,10 +125,10 @@ if selected git; then
     fi
     for candidate in "$config_home/git/config" "$HOME/.gitconfig"; do
         if [ -f "$candidate" ]; then
-            git config --file "$candidate" --list >/dev/null || die "invalid Git config: $candidate"
+            git config --file "$candidate" --name-only --list >/dev/null || die "invalid Git config: $candidate"
         fi
     done
-    git -C / config --list >/dev/null || die 'could not read effective Git configuration'
+    git -C / config --name-only --list >/dev/null || die 'could not read effective Git configuration'
     git_push_default=0
     if ! git -C / config --get push.default >/dev/null; then git_push_default=1; fi
     git_ignore=
@@ -188,7 +188,7 @@ for ((i = 0; i < count; i++)); do
     stage=$(mktemp -d "$parent/.dotfiles-stage.XXXXXXXX")
     staged=$stage/file
     if exists "$target"; then
-        cp -pP -- "$target" "$backup/$i"
+        cp -pPR -- "$target" "$backup/$i"
         printf '%s\t%s\n' "$i" "$target" >> "$backup/paths"
     else
         printf 'new\t%s\n' "$target" >> "$backup/paths"

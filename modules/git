@@ -1,8 +1,8 @@
 __prompt_git() {
-    local status line branch= oid= staged= unstaged= untracked= xy
+    local porcelain line branch= oid= staged= unstaged= untracked= xy
     local color=$3 scan=normal
     [ "${DOTFILES_GIT_UNTRACKED-}" != 0 ] || scan=no
-    status=$(command git --no-optional-locks -c core.fsmonitor=false status \
+    porcelain=$(command git --no-optional-locks -c core.fsmonitor=false status \
         --porcelain=v2 --branch --no-ahead-behind --ignore-submodules=all \
         --untracked-files="$scan" 2>/dev/null) ||
         return 0
@@ -18,7 +18,7 @@ __prompt_git() {
                 case $xy in ?[!.]) unstaged=1 ;; esac ;;
         esac
     done <<EOF_STATUS
-$status
+$porcelain
 EOF_STATUS
 
     case $branch in
@@ -31,6 +31,6 @@ EOF_STATUS
     [ -z "$unstaged" ] || color=$5
     [ -z "$untracked" ] || color=$6
     # Zsh interprets percent escapes in the result of PROMPT_SUBST.
-    [ -z "${ZSH_VERSION-}" ] || branch=${branch//%/%%}
+    [ -z "${ZSH_VERSION-}" ] || branch=${branch//\%/%%}
     printf '%s(%s%s%s)' "$1" "$color" "$branch" "$1"
 }
