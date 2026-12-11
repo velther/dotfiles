@@ -4,3 +4,8 @@ bash/job
 *.sublime-workspace
 .DS_Store
 
+.vim/.netrwhist
+.vim/.netrwhist.*
+.vim/backups/
+.vim/swaps/
+.vim/undo/
