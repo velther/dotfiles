@@ -15,7 +15,7 @@ promptinit
 
 if (( ! $+functions[compdef] )); then
     autoload -Uz compinit
-    compinit -i -D
+    compinit -i
 fi
 
 . "$_dotfiles_modules/env"

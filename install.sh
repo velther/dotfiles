@@ -51,7 +51,7 @@ config_home=${XDG_CONFIG_HOME:-$HOME/.config}
 zsh_home=${ZDOTDIR:-$HOME}
 for path in "$repo" "$HOME" "$config_home" "$zsh_home"; do
     case $path in /*) ;; *) die "expected an absolute path: $path" ;; esac
-    case $path in *$'\n'*|*$'\r'*) die 'line breaks in configuration paths are unsupported' ;; esac
+    case $path in *$'\n'*|*$'\r'*|*$'\t'*) die 'line breaks and tabs in configuration paths are unsupported' ;; esac
 done
 [ -d "$HOME" ] || die 'HOME must already exist'
 

@@ -3,7 +3,8 @@ __prompt_git() {
     local color=$3 scan=normal
     [ "${DOTFILES_GIT_UNTRACKED-}" != 0 ] || scan=no
     status=$(command git --no-optional-locks -c core.fsmonitor=false status \
-        --porcelain=v2 --branch --ignore-submodules=all --untracked-files="$scan" 2>/dev/null) ||
+        --porcelain=v2 --branch --no-ahead-behind --ignore-submodules=all \
+        --untracked-files="$scan" 2>/dev/null) ||
         return 0
     while IFS= read -r line; do
         case $line in

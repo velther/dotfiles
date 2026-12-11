@@ -23,7 +23,7 @@ _dotfiles_locale() {
     local charmap candidate
     charmap=$(locale charmap 2>/dev/null) || charmap=
     case $charmap in UTF-8|UTF8|utf8|utf-8) return ;; esac
-    [ -z "${LC_ALL-}${LC_CTYPE-}" ] || return
+    [ -z "${LC_ALL-}${LC_CTYPE-}" ] || return 0
     candidate=$(LC_ALL=C locale -a 2>/dev/null | awk '
         { name = tolower($0) }
         name ~ /^c[.]utf-?8$/ { c = $0 }

@@ -1,10 +1,7 @@
-" Use the Solarized Dark theme
-set background=dark
-let g:solarized_termtrans=1
-colorscheme solarized
-
-" Make Vim more useful
+" Initialize text editing and the Solarized Dark theme.
 set nocompatible
+set background=dark
+colorscheme solarized
 " Use the OS clipboard by default (on versions compiled with `+clipboard`)
 " set clipboard=unnamed
 " Enhance command-line completion
@@ -39,13 +36,19 @@ function! s:PrivateDirectory(path) abort
     return getftype(a:path) ==# 'dir' && getfperm(a:path) ==# 'rwx------'
 endfunction
 
+set nobackup nowritebackup noswapfile
+if exists('+undofile')
+    set noundofile
+endif
 let s:state = expand('~/.vim-dotfiles')
 if s:PrivateDirectory(s:state)
     if s:PrivateDirectory(s:state . '/backup')
         let &backupdir = escape(s:state . '/backup//', ',')
+        set writebackup
     endif
     if s:PrivateDirectory(s:state . '/swap')
         let &directory = escape(s:state . '/swap//', ',')
+        set swapfile
     endif
     if exists('+undofile') && s:PrivateDirectory(s:state . '/undo')
         let &undodir = escape(s:state . '/undo//', ',')
