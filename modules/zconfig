@@ -1,10 +1,11 @@
 . "$_dotfiles_modules/git"
 
-# black, red, green, yellow, blue, magenta, cyan and white
-# Prompt
 setopt PROMPT_SUBST
+_dotfiles_remote=
+if [ -n "${SSH_CONNECTION-}${SSH_CLIENT-}${SSH_TTY-}" ]; then
+    _dotfiles_remote='[ssh] '
+fi
 
-PROMPT="${blue}%~ "
-PROMPT+="\$(__prompt_git \"%F{white}\" \"%F{blue}\" \"%F{cyan}\" \"%F{yellow}\" \"%F{magenta}\" \"%F{red}\")"$'\n'
+PROMPT="${_dotfiles_remote}%~ "
+PROMPT+="\$(__prompt_git '%F{white}' '%F{blue}' '%F{cyan}' '%F{yellow}' '%F{magenta}' '%F{red}')"$'\n'
 PROMPT+="%F{blue} $ %f"
-export PROMPT

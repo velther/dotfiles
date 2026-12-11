@@ -1,37 +1,35 @@
-__git_branch_name ()
-{
-    local b=$(git symbolic-ref HEAD 2>/dev/null)
-    echo "${b##refs/heads/}"
-}
+__prompt_git() {
+    local status line branch= oid= staged= unstaged= untracked= xy
+    local color=$3 scan=normal
+    [ "${DOTFILES_GIT_UNTRACKED-}" != 0 ] || scan=no
+    status=$(command git --no-optional-locks -c core.fsmonitor=false status \
+        --porcelain=v2 --branch --ignore-submodules=all --untracked-files="$scan" 2>/dev/null) ||
+        return 0
+    while IFS= read -r line; do
+        case $line in
+            '# branch.head '*) branch=${line#\# branch.head } ;;
+            '# branch.oid '*) oid=${line#\# branch.oid } ;;
+            '? '*) untracked=1 ;;
+            [12u]' '*)
+                xy=${line#? }
+                xy=${xy%% *}
+                case $xy in [!.]?) staged=1 ;; esac
+                case $xy in ?[!.]) unstaged=1 ;; esac ;;
+        esac
+    done <<EOF_STATUS
+$status
+EOF_STATUS
 
-__prompt_git ()
-{
-    local b=`__git_branch_name`
-    local c="${3}"
-    if [ -n "$b" ]; then
-        # Ensure the index is up to date.
-        git update-index --really-refresh -q &>/dev/null;
-
-        # Check for uncommitted changes in the index.
-        if ! $(git diff --quiet --ignore-submodules --cached); then
-            c="${4}"
-        fi;
-
-        # Check for unstaged changes.
-        if ! $(git diff-files --quiet --ignore-submodules --); then
-            c="${5}"
-        fi;
-
-        # Check for untracked files.
-        if [ -n "$(git ls-files --others --exclude-standard)" ]; then
-            c="${6}"
-        fi;
-
-        echo "${1}(${c}$b${1})"
-    else
-        local sha="$(git rev-parse --short HEAD 2>/dev/null)"
-        if [ -n "$sha" ]; then
-            echo "${1}{${2}${sha}${1}}"
-        fi
-    fi
+    case $branch in
+        '') return 0 ;;
+        '(detached)')
+            printf '%s{%s%.7s%s}' "$1" "$2" "$oid" "$1"
+            return ;;
+    esac
+    [ -z "$staged" ] || color=$4
+    [ -z "$unstaged" ] || color=$5
+    [ -z "$untracked" ] || color=$6
+    # Zsh interprets percent escapes in the result of PROMPT_SUBST.
+    [ -z "${ZSH_VERSION-}" ] || branch=${branch//%/%%}
+    printf '%s(%s%s%s)' "$1" "$color" "$branch" "$1"
 }
